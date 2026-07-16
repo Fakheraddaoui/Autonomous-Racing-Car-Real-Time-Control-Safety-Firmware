@@ -1,25 +1,62 @@
 name: CI
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
   firmware-tests:
     runs-on: ubuntu-latest
+    
     steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
-        with: { ruby-version: '3.2' }
-      - run: gem install ceedling
-      - run: cd firmware && ceedling test:all
-      - run: cd firmware && ceedling gcov:all || true
+    - uses: actions/checkout@v3
+    
+    - name: Install Ceedling
+      run: |
+        gem install ceedling
+        ceedling --version
+    
+    - name: Run Firmware Unit Tests
+      working-directory: ./firmware
+      run: |
+        ceedling test:all
+        ceedling gcov:all
+    
+    - name: Upload Coverage Report
+      uses: actions/upload-artifact@v3
+      with:
+        name: firmware-coverage
+        path: ./firmware/build/artifacts/gcov/
 
   ros2-tests:
     runs-on: ubuntu-latest
-    container: ros:humble
+    container:
+      image: ros:humble-ros-base
+    
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          cd ros2_ws
-          . /opt/ros/humble/setup.sh
-          colcon build --symlink-install
-          colcon test --event-handlers console_direct+
-          colcon test-result --verbose
+    - uses: actions/checkout@v3
+    
+    - name: Install Dependencies
+      run: |
+        apt-get update
+        apt-get install -y python3-colcon-common-extensions
+        apt-get install -y libgtest-dev
+        # Add any ROS 2 package dependencies here
+        # e.g., for navigation2, perception, etc.
+    
+    - name: Build ROS 2 Workspace
+      working-directory: ./ros2_ws
+      run: |
+        source /opt/ros/humble/setup.bash
+        colcon build --packages-select racing_control racing_planner
+        source install/setup.bash
+    
+    - name: Run ROS 2 Tests
+      working-directory: ./ros2_ws
+      run: |
+        source /opt/ros/humble/setup.bash
+        source install/setup.bash
+        colcon test --packages-select racing_control racing_planner
+        colcon test-result --verbose
