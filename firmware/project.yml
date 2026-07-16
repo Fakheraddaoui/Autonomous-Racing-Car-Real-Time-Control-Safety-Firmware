@@ -1,40 +1,88 @@
----
 :project:
   :use_exceptions: FALSE
   :use_test_preprocessor: TRUE
   :use_auxiliary_dependencies: TRUE
   :build_root: build
+  :release_build: TRUE
   :test_file_prefix: test_
+  :which_ceedling: gem
+  :ceedling_version: 0.31.1
+  :default_tasks:
+    - test:all
+
+:release_build:
+  :output: racing_firmware.elf
+  :use_assembly: FALSE
+
+:environment:
+  - :rake_system
+
+:extension:
+  :executable: .elf
 
 :paths:
   :test:
     - +:test/**
   :source:
     - src/**
+    - src/control/**
+    - src/communication/**
+    - src/safety/**
   :include:
-    - include/**
+    - inc/**
+    - inc/control/**
+    - inc/communication/**
+    - inc/safety/**
+  :support:
+    - test/support
 
 :defines:
+  :common: &common_defines []
   :test:
+    - *common_defines
+    - UNIT_TEST
+  :test_preprocess:
+    - *common_defines
     - UNIT_TEST
 
 :cmock:
   :mock_prefix: mock_
+  :when_no_prototypes: :ignore
+  :enforce_strict_ordering: TRUE
   :plugins:
     - :ignore
     - :callback
-    - :expect_any_args
-  :treat_as:
-    uint8:  HEX8
-    uint16: HEX16
-    uint32: UINT32
-    int8:   INT8
-    bool:   UINT8
+    - :return_thru_ptr
+  :mock_path: test/mocks
+  :verbosity: 1
+
+:tools:
+  :test_compiler:
+    :executable: gcc
+    :arguments:
+      - -I"$": COLLECTION_PATHS_TEST_TOOLCHAIN_INCLUDE
+      - -I"$": COLLECTION_PATHS_TEST_SUPPORT_SOURCE_INCLUDE_VENDOR
+      - -D$: COLLECTION_DEFINES_TEST_AND_VENDOR
+      - -c "${1}"
+      - -o "${2}"
+      - -Wall
+      - -Wextra
+      - -Werror
+      - -std=c99
+      - -g
+      - -O0
+      - -coverage
+
+:gcov:
+  :reports:
+    - HtmlDetailed
+  :html_report_type: detailed
 
 :plugins:
   :load_paths:
-    - "#{Ceedling.load_path}"
+    - vendor/plugins
   :enabled:
-    - stdout_pretty_tests_report
+    - stdout_pretty_tests
     - module_generator
     - gcov
+    - xml_tests_report
