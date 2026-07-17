@@ -33,6 +33,7 @@ bool ec_parse_pdo_in(const uint8_t *buf, size_t len, ec_pdo_in_t *out)
     out->steering_angle_centideg = rd16s(&buf[o]); o += 2;
     for (int i = 0; i < 3; i++) { out->imu_accel[i] = rd16s(&buf[o]); o += 2; }
     for (int i = 0; i < 3; i++) { out->imu_gyro[i]  = rd16s(&buf[o]); o += 2; }
+    o += 2; /* reserved/padding bytes 30-31 (frame layout: status at offset 32) */
     out->status_word = rd16(&buf[o]); o += 2;
     out->crc = rx_crc;
     return true;

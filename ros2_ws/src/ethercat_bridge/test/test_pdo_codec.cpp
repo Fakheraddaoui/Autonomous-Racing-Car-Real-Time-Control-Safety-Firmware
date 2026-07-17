@@ -34,3 +34,20 @@ TEST(PdoCodec, RejectsShortBuffer)
     uint8_t buf[36]; make_frame(buf);
     EXPECT_FALSE(ecb::decode_pdo(buf, 20).has_value());
 }
+
+TEST(EncodeCmd, ProducesValidCrcFrame)
+{
+    uint8_t buf[10];
+    ASSERT_EQ(ecb::encode_cmd(2.5, 0.1, buf, sizeof(buf)), 10u);
+    EXPECT_EQ(ecb::crc16(buf, 8),
+              static_cast<uint16_t>(buf[8] | (buf[9] << 8)));
+    // speed field: 2500 mm/s little-endian
+    EXPECT_EQ(buf[0], 0xC4);
+    EXPECT_EQ(buf[1], 0x09);
+}
+
+TEST(EncodeCmd, RejectsShortBuffer)
+{
+    uint8_t buf[4];
+    EXPECT_EQ(ecb::encode_cmd(1.0, 0.0, buf, sizeof(buf)), 0u);
+}

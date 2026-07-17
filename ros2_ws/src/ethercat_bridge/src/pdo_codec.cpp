@@ -34,4 +34,19 @@ std::optional<WheelFeedback> decode_pdo(const uint8_t* buf, std::size_t len)
     return fb;
 }
 
+static void wr16(uint8_t* p, uint16_t v) { p[0] = uint8_t(v); p[1] = uint8_t(v >> 8); }
+static void wr32(uint8_t* p, uint32_t v) { wr16(p, uint16_t(v)); wr16(p + 2, uint16_t(v >> 16)); }
+
+std::size_t encode_cmd(double speed_mps, double steer_rad,
+                       uint8_t* buf, std::size_t len)
+{
+    constexpr std::size_t kSize = 10;
+    if (len < kSize) return 0;
+    wr32(&buf[0], static_cast<uint32_t>(static_cast<int32_t>(speed_mps * 1000.0)));
+    wr16(&buf[4], static_cast<uint16_t>(static_cast<int16_t>(steer_rad * 5729.578))); // rad -> centideg
+    wr16(&buf[6], 0x0001); // enable
+    wr16(&buf[8], crc16(buf, 8));
+    return kSize;
+}
+
 } // namespace ecb

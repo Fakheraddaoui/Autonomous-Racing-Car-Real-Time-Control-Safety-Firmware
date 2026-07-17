@@ -22,7 +22,7 @@ scripts/             OTA push, flashing, CI helpers
 ## Quick start
 ```bash
 # Firmware unit tests (host, no hardware needed)
-cd firmware && ceedling test:all
+make -C firmware test
 
 # ROS 2 build + tests
 cd ros2_ws && colcon build && colcon test
@@ -38,3 +38,5 @@ cd ros2_ws && colcon build && colcon test
 | `tsk_uros`    | 100 Hz | 8 | micro-ROS executor (cmd_vel in, odom out) |
 | `tsk_telemetry` | 10 Hz | 20 | Logging, diagnostics |
 | `wd_timer`    | 50 ms | ISR | Cuts motor power if ROS 2 heartbeat lost |
+
+> Firmware unit tests run with a vendored [Unity](https://github.com/ThrowTheSwitch/Unity) harness (`make test`) — no Ruby/Ceedling required. A legacy `project.yml` is kept for teams using Ceedling 0.31.x locally.
